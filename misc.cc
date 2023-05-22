@@ -433,6 +433,12 @@ gnat_init_gcc_eh (void)
       warn_aggressive_loop_optimizations = 0;
     }
 
+  /* Select the exception handling scheme if dual exceptions are enabled.  */
+#ifdef CONFIG_DUAL_EXCEPTIONS
+  if (SJLJ_Exceptions ())
+    flag_sjlj = 1;
+#endif
+
   init_eh ();
 }
 
