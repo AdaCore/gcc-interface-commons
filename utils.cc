@@ -47,6 +47,7 @@
 #include "langhooks.h"
 #include "tree-dump.h"
 #include "tree-inline.h"
+#include "flags.h"
 
 #include "ada.h"
 #include "types.h"
@@ -5587,7 +5588,7 @@ convert_to_index_type (tree expr)
 
   /* If the type is unsigned, overflow is allowed so we cannot be sure that
      EXPR doesn't overflow.  Keep it simple if optimization is disabled.  */
-  if (TYPE_UNSIGNED (type) || !optimize || optimize_debug)
+  if (TYPE_UNSIGNED (type) || !optimize_cfg || optimize_debug)
     return convert (sizetype, expr);
 
   switch (code)
