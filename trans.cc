@@ -46,6 +46,7 @@
 #include "tree-iterator.h"
 #include "gimplify.h"
 #include "opts.h"
+#include "flags.h"
 #include "common/common-target.h"
 #include "gomp-constants.h"
 #include "stringpool.h"
@@ -3110,7 +3111,7 @@ Loop_Statement_to_gnu (Node_Id gnat_node)
 
 	 which works in all cases.  */
 
-      if (optimize
+      if (optimize_cfg
 	  && !optimize_debug
 	  && TREE_CODE (gnu_base_type) != BOOLEAN_TYPE)
 	{
@@ -3884,9 +3885,9 @@ At_End_Proc_to_gnu (Node_Id gnat_node)
   tree proc_decl = gnat_to_gnu (At_End_Proc (gnat_node));
   Node_Id gnat_end_label;
 
-  /* When not optimizing, disable inlining of finalizers as this can
+  /* When not optimizing CFG, disable inlining of finalizers as this can
      create a more complex CFG in the parent function.  */
-  if (!optimize || optimize_debug)
+  if (!optimize_cfg || optimize_debug)
     DECL_DECLARED_INLINE_P (proc_decl) = 0;
 
   /* Retrieve the end label attached to the node, if any.  */
@@ -7480,9 +7481,9 @@ gnat_to_gnu (Node_Id gnat_node)
       break;
 
     case N_Null_Statement:
-      /* When not optimizing, turn null statements from source into gotos to
-	 the next statement that the middle-end knows how to preserve.  */
-      if (!optimize && Comes_From_Source (gnat_node))
+      /* When not optimizing CFG, turn null statements from source into gotos
+       * to the next statement that the middle-end knows how to preserve.  */
+      if (!optimize_cfg && Comes_From_Source (gnat_node))
 	{
 	  tree stmt, label = create_label_decl (NULL_TREE, gnat_node);
 	  DECL_IGNORED_P (label) = 1;
@@ -7788,8 +7789,10 @@ gnat_to_gnu (Node_Id gnat_node)
 		    gnu_ret_val = maybe_unconstrained_array (gnu_ret_val);
 
 		    /* And find out whether it is a candidate for Named Return
-		       Value.  If so, record it.  */
-		    if (optimize
+		       Value.  If so, record it.  Note that we disable this NRV
+		       optimization when we're preserving the control flow as
+		       it entails hoisting the allocation done below.  */
+		    if (optimize_cfg
 			&& !optimize_debug
 			&& !TYPE_CI_CO_LIST (gnu_subprog_type))
 		      {
@@ -7874,8 +7877,8 @@ gnat_to_gnu (Node_Id gnat_node)
 	    gnu_result = build1 (GOTO_EXPR, void_type_node,
 				 gnu_return_label_stack->last ());
 
-	    /* When not optimizing, make sure the return is preserved.  */
-	    if (!optimize && Comes_From_Source (gnat_node))
+	    /* When not optimizing CFG, make sure the return is preserved.  */
+	    if (!optimize_cfg && Comes_From_Source (gnat_node))
 	      DECL_ARTIFICIAL (gnu_return_label_stack->last ()) = 0;
 	  }
 
@@ -8482,10 +8485,10 @@ gnat_to_gnu (Node_Id gnat_node)
   if (went_into_elab_proc)
     current_function_decl = NULL_TREE;
 
-  /* When not optimizing, turn boolean rvalues B into B != false tests
+  /* When not optimizing CFG, turn boolean rvalues B into B != false tests
      so that we can put the location information of the reference to B on
      the inequality operator for better debug info.  */
-  if (!optimize
+  if (!optimize_cfg
       && TREE_CODE (gnu_result) != INTEGER_CST
       && TREE_CODE (gnu_result) != TYPE_DECL
       && (kind == N_Identifier
