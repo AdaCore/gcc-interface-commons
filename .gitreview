@@ -1,0 +1,5 @@
+[gerrit]
+host = git.adacore.com
+project = gcc-interface
+defaultbranch = gcc-head
+defaultremote = origin
