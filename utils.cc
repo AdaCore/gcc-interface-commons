@@ -1400,6 +1400,15 @@ make_type_from_size (tree type, tree size_tree, bool for_biased)
 	  || size > (Enable_128bit_Types ? 128 : LONG_LONG_TYPE_SIZE))
 	break;
 
+      /* If we've already created this type, the base type is supposed
+	 to map to it.  Check that it is what we expect.  */
+      if (TYPE_CAN_HAVE_DEBUG_TYPE_P (type)
+	  && (new_type = TYPE_DEBUG_TYPE (type))
+	  && TYPE_PRECISION (new_type) == size
+	  && ((TREE_CODE (new_type) == INTEGER_TYPE
+	       && TYPE_BIASED_REPRESENTATION_P (new_type)) == for_biased))
+	return new_type;
+
       /* The type should be an unsigned type if the original type is unsigned
 	 or if the lower bound is constant and non-negative or if the type is
 	 biased, see E_Signed_Integer_Subtype case of gnat_to_gnu_entity.  */
@@ -1415,6 +1424,16 @@ make_type_from_size (tree type, tree size_tree, bool for_biased)
       TYPE_NAME (new_type) = TYPE_NAME (type);
       TYPE_BIASED_REPRESENTATION_P (new_type) = for_biased;
       SET_TYPE_RM_SIZE (new_type, bitsize_int (size));
+
+      /* Enable us to avoid creating the same narrower type multiple
+	 times, and avoid duplication in debug information, by mapping
+	 the wider type to the narrower version.  If biasing is
+	 different, we use the narrower type for debug information.  */
+      if (TYPE_CAN_HAVE_DEBUG_TYPE_P (type)
+	  && !TYPE_DEBUG_TYPE (type)
+	  && biased_p == for_biased)
+	SET_TYPE_DEBUG_TYPE (type, new_type);
+
       return new_type;
 
     case RECORD_TYPE:
