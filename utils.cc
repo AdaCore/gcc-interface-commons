@@ -1428,10 +1428,12 @@ make_type_from_size (tree type, tree size_tree, bool for_biased)
       /* Enable us to avoid creating the same narrower type multiple
 	 times, and avoid duplication in debug information, by mapping
 	 the wider type to the narrower version.  If biasing is
-	 different, we use the narrower type for debug information.  */
+	 different, we use the narrower type for debug information.
+	 Be careful to avoid forming loops.  */
       if (TYPE_CAN_HAVE_DEBUG_TYPE_P (type)
 	  && !TYPE_DEBUG_TYPE (type)
-	  && biased_p == for_biased)
+	  && biased_p == for_biased
+	  && TREE_TYPE (new_type) != type)
 	SET_TYPE_DEBUG_TYPE (type, new_type);
 
       return new_type;
