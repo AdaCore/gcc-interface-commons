@@ -1774,6 +1774,10 @@ gnat_to_gnu_entity (Entity_Id gnat_entity, tree gnu_expr, bool definition)
 	    const Uint gnat_den = Norm_Den (gnat_small_value);
 	    tree gnu_num = UI_To_gnu (gnat_num, NULL_TREE);
 	    tree gnu_den = UI_To_gnu (gnat_den, NULL_TREE);
+
+	    if (!gnu_num || !gnu_den)
+	      gnu_num = gnu_den = integer_zero_node;
+
 	    tree gnu_num_type = TREE_TYPE (gnu_num);
 	    tree gnu_den_type = TREE_TYPE (gnu_den);
 	    tree gnu_small_type = (TYPE_PRECISION (gnu_num_type)
