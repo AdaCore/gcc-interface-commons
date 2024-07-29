@@ -35,6 +35,7 @@
 #include "tree.h"
 #include "inchash.h"
 #include "fold-const.h"
+#include "stor-layout.h"
 
 #include "ada.h"
 #include "types.h"
@@ -67,7 +68,8 @@ build_cst_from_int (tree type, HOST_WIDE_INT low)
 /* Similar to UI_To_Int, but return a GCC INTEGER_CST or REAL_CST node,
    depending on whether TYPE is an integral or real type.  Overflow is tested
    by the constant-folding used to build the node.  TYPE is the GCC type of
-   the resulting node.  */
+   the resulting node.  If TYPE is NULL, an unsigned integer type wide enough
+   to hold the entire constant is selected.  */
 
 tree
 UI_To_gnu (Uint Input, tree type)
@@ -77,8 +79,10 @@ UI_To_gnu (Uint Input, tree type)
      any such possible value for intermediate computations and then rely on a
      conversion back to TYPE to perform the bias adjustment when need be.  */
   tree comp_type
-    = TREE_CODE (type) == INTEGER_TYPE && TYPE_BIASED_REPRESENTATION_P (type)
-      ? get_base_type (type) : type;
+    = (!type ? gnat_type_for_size (32, 0)
+       : (TREE_CODE (type) == INTEGER_TYPE
+	  && TYPE_BIASED_REPRESENTATION_P (type))
+       ? get_base_type (type) : type);
   tree gnu_ret;
 
   if (Input <= Uint_Direct_Last)
@@ -88,6 +92,7 @@ UI_To_gnu (Uint Input, tree type)
       Int Idx = (*Uints_Ptr)[Input - Uint_Table_Start].Loc;
       Pos Length = (*Uints_Ptr)[Input - Uint_Table_Start].Length;
       Int First = (*Udigits_Ptr)[Idx];
+      tree_code code = First < 0 ? MINUS_EXPR : PLUS_EXPR;
       tree gnu_base;
 
       gcc_assert (Length > 0);
@@ -99,26 +104,34 @@ UI_To_gnu (Uint Input, tree type)
 	 convert the final result back to the incoming type later on.  */
       if (!SCALAR_FLOAT_TYPE_P (comp_type) && TYPE_PRECISION (comp_type) < 32)
 	comp_type = gnat_type_for_size (32, 0);
+      else if (!type && TYPE_UNSIGNED (comp_type))
+	/* Choose a signed type, so that we can detect overflow.  */
+	comp_type = make_signed_type (TYPE_PRECISION (comp_type));
 
       gnu_base = build_cst_from_int (comp_type, Base);
 
       gnu_ret = build_cst_from_int (comp_type, First);
-      if (First < 0)
-	for (Idx++, Length--; Length; Idx++, Length--)
-	  gnu_ret = fold_build2 (MINUS_EXPR, comp_type,
-				 fold_build2 (MULT_EXPR, comp_type,
-					      gnu_ret, gnu_base),
-				 build_cst_from_int (comp_type,
-						     (*Udigits_Ptr)[Idx]));
-      else
-	for (Idx++, Length--; Length; Idx++, Length--)
-	  gnu_ret = fold_build2 (PLUS_EXPR, comp_type,
-				 fold_build2 (MULT_EXPR, comp_type,
-					      gnu_ret, gnu_base),
-				 build_cst_from_int (comp_type,
-						     (*Udigits_Ptr)[Idx]));
+      for (Idx++, Length--; Length; Idx++, Length--)
+	for (;;)
+	  {
+	    tree next_ret = fold_build2 (code, comp_type,
+					 fold_build2 (MULT_EXPR, comp_type,
+						      gnu_ret, gnu_base),
+					 build_cst_from_int
+					 (comp_type, (*Udigits_Ptr)[Idx]));
+	    if (!TREE_OVERFLOW (next_ret) || type)
+	      {
+		gnu_ret = next_ret;
+		break;
+	      }
+	    comp_type = make_signed_type (TYPE_PRECISION (comp_type) * 2);
+	    gnu_base = convert (comp_type, gnu_base);
+	    gnu_ret = convert (comp_type, gnu_ret);
+	  }
     }
 
+  if (!type)
+    type = make_unsigned_type (TYPE_PRECISION (comp_type));
   gnu_ret = convert (type, gnu_ret);
 
   /* We don't need any NOP_EXPR or NON_LVALUE_EXPR on GNU_RET.  */
