@@ -777,6 +777,59 @@ ada/libgnat/s-excmac.adb: $(srcdir)/ada/libgnat/s-excmac__$(EH_MECHANISM).adb
 	mkdir -p ada/libgnat
 	$(CP) $< $@
 
+# All generated files.  Perhaps we should build all of these in the same
+# subdirectory, and get rid of ada/bldtools.
+# Warning: the files starting with ada/gnat.ads are not really generated,
+# instead they are copied from the libgnat subdirectory of the source tree
+# during all the stages of the bootstrap, i.e. including stage #1, which
+# means that they still need to be compilable by the base compiler.
+ADA_GENERATED_FILES := \
+  ada/sinfo.h ada/einfo.h ada/nmake.adb ada/nmake.ads \
+  ada/snames.ads ada/snames.adb ada/snames.h \
+  ada/generated/gnatvsn.ads \
+  ada/seinfo.ads ada/seinfo_tables.ads ada/seinfo_tables.adb \
+  ada/sinfo-nodes.ads ada/sinfo-nodes.adb \
+  ada/einfo-entities.ads ada/einfo-entities.adb \
+  ada/gnat.ads ada/g-dynhta.ads ada/g-dynhta.adb \
+  ada/g-dyntab.ads ada/g-dyntab.adb ada/g-graphs.ads ada/g-graphs.adb \
+  ada/g-lists.ads ada/g-lists.adb ada/g-sets.ads ada/g-sets.adb \
+  ada/s-rident.ads ada/s-pehage.ads ada/s-pehage.adb \
+  ada/s-resfil.ads ada/s-resfil.adb ada/s-utf_32.ads ada/s-utf_32.adb
+
+ifeq ($(enable_gnatcov),yes)
+
+include $(srcdir)/ada/gcc-interface/gnatcov.mk
+
+$(gnatcov-instrument): $(ADA_GENERATED_FILES)
+
+# The two following rules are a little heavy, because we combine compilation,
+# binding and linking in a single GPRbuild invocation. What comes after
+# `-cargs` should mirror the flags passed to the compiler in pattern rules,
+# `-bargs` should be followed by the binder flags and `-largs` by the linker
+# flags. Note that we have to cherry-pick parts of some variables used in the
+# normal linking rules, like $(GCC_LLINK). Also note that e.g. $(GNAT1_OBJS) is
+# not a prerequisite, only $(GNAT1_C_OBJS), so the implicit rules for compiling
+# Ada files will not be used; GPRbuild is in charge of compilation.
+gnat1$(exeext): $(TARGET_ADA_SRCS) $(GNAT1_C_OBJS) $(ADA_BACKEND) \
+                                  libcommon-target.a $(EXTRA_HOST_OBJS) $(LIBDEPS) $(ada.prev) \
+                                  $(gnatcov-instrument) ada/stamp-sdefault
+	$(gprbuild_for_cov_command) gnat1drv.adb \
+	  -cargs $(ALL_ADAFLAGS) $(ADA_INCLUDES) \
+	  -bargs $(GNATBIND_FLAGS) $(ADA_INCLUDES) -n \
+	  -largs $(GNAT1_C_OBJS) $(ADA_BACKEND) $(EXTRA_HOST_OBJS) $(CFLAGS) \
+	  $(GCC_LINKERFLAGS) $(GCC_LDFLAGS) $(NO_PIE_FLAG) \
+	  libcommon-target.a $(LIBS) $(SYSLIBS) $(BACKENDLIBS) $(GNATLIB)
+
+gnatbind$(exeext): $(CONFIG_H) $(EXTRA_HOST_OBJS) ggc-none.o libcommon-target.a $(LIBDEPS) ada/link.o \
+                   $(gnatcov-instrument)
+	$(gprbuild_for_cov_command) gnatbind.adb \
+	  -cargs $(ALL_ADAFLAGS) $(ADA_INCLUDES) \
+	  -bargs $(GNATBIND_FLAGS) $(ADA_INCLUDES) \
+	  -largs  $(EXTRA_HOST_OBJS) $(CFLAGS) $(GCC_LINKERFLAGS) $(GCC_LDFLAGS) $(NO_PIE_FLAG) \
+	  libcommon-target.a $(LIBS) $(SYSLIBS) $(GNATLIB) ada/link.o
+
+else
+
 # Needs to be built with CC=gcc
 # Since the RTL should be built with the latest compiler, remove the
 #  stamp target in the parent directory whenever gnat1 is rebuilt
@@ -790,6 +843,8 @@ gnat1$(exeext): $(TARGET_ADA_SRCS) $(GNAT1_OBJS) $(ADA_BACKEND) libcommon-target
 
 gnatbind$(exeext): ada/b_gnatb.o $(CONFIG_H) $(GNATBIND_OBJS) $(EXTRA_HOST_OBJS) ggc-none.o libcommon-target.a $(LIBDEPS)
 	+$(GCC_LINK) -o $@ $(CFLAGS) ada/b_gnatb.o $(GNATBIND_OBJS) $(EXTRA_HOST_OBJS) ggc-none.o libcommon-target.a $(LIBS) $(SYSLIBS) $(GNATLIB)
+
+endif
 
 # use target-gcc target-gnatmake target-gnatbind target-gnatlink
 gnattools: $(GCC_PARTS) $(CONFIG_H) prefix.o force
@@ -926,6 +981,18 @@ install-gnatlib-obj:
 
 ada.install-man:
 ada.install-plugin:
+
+ifeq ($(enable_gnatcov),yes)
+
+sid_dir := $(DESTDIR)$(datadir)/sid-files
+
+gnat-install-sid-files:
+	$(MKDIR) "$(sid_dir)"
+	$(INSTALL_DATA) ada/*.sid "$(sid_dir)"
+
+ada.install-common: gnat-install-sid-files
+
+endif
 
 ada.uninstall:
 	for tool in $(ADA_TOOLS) ; do \
@@ -1141,25 +1208,6 @@ ada/generated/gnatvsn.ads: ada/gnatvsn.ads BASE-VER ada/GNAT_DATE
 ada/gnatvsn.o : ada/gnatvsn.adb ada/generated/gnatvsn.ads
 	$(CC) -c $(ALL_ADAFLAGS) $(ADA_INCLUDES) $< $(ADA_OUTPUT_OPTION)
 	@$(ADA_DEPS)
-
-# All generated files.  Perhaps we should build all of these in the same
-# subdirectory, and get rid of ada/bldtools.
-# Warning: the files starting with ada/gnat.ads are not really generated,
-# instead they are copied from the libgnat subdirectory of the source tree
-# during all the stages of the bootstrap, i.e. including stage #1, which
-# means that they still need to be compilable by the base compiler.
-ADA_GENERATED_FILES = \
-  ada/sinfo.h ada/einfo.h ada/nmake.adb ada/nmake.ads \
-  ada/snames.ads ada/snames.adb ada/snames.h \
-  ada/generated/gnatvsn.ads \
-  ada/seinfo.ads ada/seinfo_tables.ads ada/seinfo_tables.adb \
-  ada/sinfo-nodes.ads ada/sinfo-nodes.adb \
-  ada/einfo-entities.ads ada/einfo-entities.adb \
-  ada/gnat.ads ada/g-dynhta.ads ada/g-dynhta.adb \
-  ada/g-dyntab.ads ada/g-dyntab.adb ada/g-graphs.ads ada/g-graphs.adb \
-  ada/g-lists.ads ada/g-lists.adb ada/g-sets.ads ada/g-sets.adb \
-  ada/s-rident.ads ada/s-pehage.ads ada/s-pehage.adb \
-  ada/s-resfil.ads ada/s-resfil.adb ada/s-utf_32.ads ada/s-utf_32.adb
 
 # Only used to manually trigger the creation of the generated files.
 .PHONY:
