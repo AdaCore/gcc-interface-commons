@@ -3126,10 +3126,8 @@ gnat_to_gnu_entity (Entity_Id gnat_entity, tree gnu_expr, bool definition)
 					      convert (gnu_string_index_type,
 						       integer_one_node)));
 	tree gnu_index_type
-	  = create_index_type (size_one_node,
-			       size_int (UI_To_Int
-                                         (String_Literal_Length
-                                          (gnat_entity))),
+	  = create_index_type (convert (sizetype, gnu_lower_bound),
+			       convert (sizetype, gnu_upper_bound),
 			       create_range_type (gnu_string_index_type,
 						  gnu_lower_bound,
 						  gnu_upper_bound),
