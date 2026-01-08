@@ -195,7 +195,7 @@ GNATLS_FOR_HOST   = $(subst gnatmake,gnatls,$(GNATMAKE))
 # 64bit host tools.  Arrange to build the tools with the base compiler
 # in this case, as we do for cross configurations.
 
-m32_target=$(filter x86_64%m32, $(target))
+m32_target=$(filter x86_64%abi32, $(target))
 not_m32_target=$(if $(m32_target),,$(target))
 
 ifeq ($(build), $(host))
@@ -801,6 +801,7 @@ gnatbind$(exeext): ada/b_gnatb.o $(CONFIG_H) $(GNATBIND_OBJS) $(EXTRA_HOST_OBJS)
 	+$(GCC_LINK) -o $@ $(CFLAGS) ada/b_gnatb.o $(GNATBIND_OBJS) $(EXTRA_HOST_OBJS) ggc-none.o libcommon-target.a $(LIBS) $(SYSLIBS) $(GNATLIB)
 
 # use target-gcc target-gnatmake target-gnatbind target-gnatlink
+
 native_gnattools1=$(if $(not_m32_target),gnattools1,gnattools1-re)
 
 gnattools: $(CONFIG_H) prefix.o force
