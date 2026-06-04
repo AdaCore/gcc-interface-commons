@@ -8427,26 +8427,38 @@ warn_on_field_placement (tree gnu_field, Node_Id gnat_component_list,
     = gnu_field_to_gnat (gnu_field, gnat_component_list, gnat_record_type);
   gcc_assert (Present (gnat_field));
 
-  const char *msg1
-    = in_variant
-      ? "?.q?variant layout may cause performance issues"
-      : "?.q?record layout may cause performance issues";
+  /* Primary: two variants, two diagnostic IDs.  */
+  const char *msg1;
+  Diagnostic_Id id;
+  if (in_variant)
+    {
+      msg1 = "?.q?variant layout may cause performance issues";
+      id = GNAT0501;
+    }
+  else
+    {
+      msg1 = "?.q?record layout may cause performance issues";
+      id = GNAT0500;
+    }
+
+  /* Continuations: prefix \\ attaches them to the primary; all variants
+     share the primary's diagnostic ID.  */
   const char *msg2
     = Ekind (gnat_field) == E_Discriminant
-      ? "?.q?discriminant & whose length is not multiple of a byte"
+      ? "\\?.q?discriminant & whose length is not multiple of a byte"
       : field_has_self_size (gnu_field)
-	? "?.q?component & whose length depends on a discriminant"
+	? "\\?.q?component & whose length depends on a discriminant"
 	: field_has_variable_size (gnu_field)
-	  ? "?.q?component & whose length is not fixed"
-	  : "?.q?component & whose length is not multiple of a byte";
+	  ? "\\?.q?component & whose length is not fixed"
+	  : "\\?.q?component & whose length is not multiple of a byte";
   const char *msg3
     = do_reorder
-      ? "?.q?comes too early and was moved down"
-      : "?.q?comes too early and ought to be moved down";
+      ? "\\?.q?comes too early and was moved down"
+      : "\\?.q?comes too early and ought to be moved down";
 
-  post_error (msg1, gnat_field);
-  post_error_ne (msg2, gnat_field, gnat_field);
-  post_error (msg3, gnat_field);
+  post_error_code    (msg1, gnat_field, id);
+  post_error_ne_code (msg2, gnat_field, gnat_field, id);
+  post_error_code    (msg3, gnat_field, id);
 }
 
 /* Likewise but for every field present on GNU_FIELD_LIST.  */

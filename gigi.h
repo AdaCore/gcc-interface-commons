@@ -309,6 +309,14 @@ extern void post_error (const char *msg, Node_Id node);
    ENT is the node to use for the '&' substitution.  */
 extern void post_error_ne (const char *msg, Node_Id node, Entity_Id ent);
 
+/* Like post_error, but also associates a diagnostic ID.  */
+extern void post_error_code (const char *msg, Node_Id node,
+                              Diagnostic_Id code);
+
+/* Like post_error_ne, but also associates a diagnostic ID.  */
+extern void post_error_ne_code (const char *msg, Node_Id node, Entity_Id ent,
+                                 Diagnostic_Id code);
+
 /* Similar to post_error_ne, but NUM is the number to use for the '^'.  */
 extern void post_error_ne_num (const char *msg, Node_Id node, Entity_Id ent,
                                int num);
