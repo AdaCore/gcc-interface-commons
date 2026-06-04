@@ -8426,10 +8426,19 @@ warn_on_field_placement (tree gnu_field, Node_Id gnat_component_list,
     = gnu_field_to_gnat (gnu_field, gnat_component_list, gnat_record_type);
   gcc_assert (Present (gnat_field));
 
-  const char *msg1
-    = in_variant
-      ? "?.q?variant layout may cause performance issues"
-      : "?.q?record layout may cause performance issues";
+  const char *msg1;
+  Diagnostic_Id id;
+  if (in_variant)
+    {
+      msg1 = "?.q?variant layout may cause performance issues";
+      id = GNAT0501;
+    }
+  else
+    {
+      msg1 = "?.q?record layout may cause performance issues";
+      id = GNAT0500;
+    }
+
   const char *msg2
     = Ekind (gnat_field) == E_Discriminant
       ? "\\?.q?discriminant &# whose length is not multiple of a byte"
@@ -8443,10 +8452,10 @@ warn_on_field_placement (tree gnu_field, Node_Id gnat_component_list,
       ? "\\?.q?comes too early and was moved down"
       : "\\?.q?comes too early and ought to be moved down";
 
-  post_error (msg1, gnat_record_type);
+  post_error_code (msg1, gnat_record_type, id);
   Error_Msg_Sloc = Sloc(gnat_field);
-  post_error_ne (msg2, gnat_record_type, gnat_field);
-  post_error (msg3, gnat_record_type);
+  post_error_ne_code (msg2, gnat_record_type, gnat_field, id);
+  post_error_code (msg3, gnat_record_type, id);
 }
 
 /* Likewise but for every field present on GNU_FIELD_LIST.  */
