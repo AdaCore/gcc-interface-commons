@@ -11194,17 +11194,7 @@ set_end_locus_from_node (tree gnu_node, Node_Id gnat_node)
 void
 post_error (const char *msg, Node_Id node)
 {
-  String_Template temp;
-  String_Pointer sp;
-
-  if (No (node))
-    return;
-
-  temp.Low_Bound = 1;
-  temp.High_Bound = strlen (msg);
-  sp.Bounds = &temp;
-  sp.Array = msg;
-  Error_Msg_N (sp, node);
+  post_error_code (msg, node, NO_DIAGNOSTIC_ID);
 }
 
 /* Similar to post_error, but NODE is the node at which to post the error and
@@ -11212,6 +11202,14 @@ post_error (const char *msg, Node_Id node)
 
 void
 post_error_ne (const char *msg, Node_Id node, Entity_Id ent)
+{
+  post_error_ne_code (msg, node, ent, NO_DIAGNOSTIC_ID);
+}
+
+/* Like post_error, but also passes a diagnostic ID.  */
+
+void
+post_error_code (const char *msg, Node_Id node, Diagnostic_Id code)
 {
   String_Template temp;
   String_Pointer sp;
@@ -11223,7 +11221,26 @@ post_error_ne (const char *msg, Node_Id node, Entity_Id ent)
   temp.High_Bound = strlen (msg);
   sp.Bounds = &temp;
   sp.Array = msg;
-  Error_Msg_NE (sp, node, ent);
+  Error_Msg_N (sp, node, code);
+}
+
+/* Like post_error_ne, but also passes a diagnostic ID.  */
+
+void
+post_error_ne_code (const char *msg, Node_Id node, Entity_Id ent,
+                    Diagnostic_Id code)
+{
+  String_Template temp;
+  String_Pointer sp;
+
+  if (No (node))
+    return;
+
+  temp.Low_Bound = 1;
+  temp.High_Bound = strlen (msg);
+  sp.Bounds = &temp;
+  sp.Array = msg;
+  Error_Msg_NE (sp, node, ent, code);
 }
 
 /* Similar to post_error_ne, but NUM is the number to use for the '^'.  */
