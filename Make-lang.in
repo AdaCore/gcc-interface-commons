@@ -387,6 +387,7 @@ GNAT_ADA_OBJS =	\
  ada/itypes.o	\
  ada/json_utils.o \
  ada/krunch.o	\
+ ada/language_features.o	\
  ada/layout.o	\
  ada/lib-load.o	\
  ada/lib-util.o	\
@@ -638,6 +639,7 @@ GNATBIND_OBJS = \
  ada/gnatvsn.o    \
  ada/hostparm.o   \
  ada/json_utils.o \
+ ada/language_features.o \
  ada/lib.o        \
  ada/link.o       \
  ada/namet.o      \
