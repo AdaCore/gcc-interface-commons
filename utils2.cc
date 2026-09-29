@@ -1557,10 +1557,10 @@ build_unary_op (enum tree_code op_code, tree result_type, tree operand)
       gcc_checking_assert
 	(TREE_CODE (get_base_type (result_type)) == BOOLEAN_TYPE);
       result = invert_truthvalue_loc (EXPR_LOCATION (operand), operand);
-      /* When not optimizing, fold the result as invert_truthvalue_loc
+      /* When not optimizing CFG, fold the result as invert_truthvalue_loc
 	 doesn't fold the result of comparisons.  This is intended to undo
 	 the trick used for boolean rvalues in gnat_to_gnu.  */
-      if (!optimize)
+      if (!optimize_cfg)
 	result = fold (result);
       break;
 

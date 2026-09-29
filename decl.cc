@@ -36,6 +36,7 @@
 #include "fold-const.h"
 #include "stor-layout.h"
 #include "tree-inline.h"
+#include "flags.h"
 #include "demangle.h"
 
 #include "ada.h"
@@ -7598,11 +7599,11 @@ elaborate_expression_1 (tree gnu_expr, Entity_Id gnat_entity, const char *s,
     }
 
   /* We only need to use the variable if we are in a global context since GCC
-     can do the right thing in the local case.  However, when not optimizing,
-     use it for bounds of loop iteration scheme to avoid code duplication.  */
+     can do the right thing in the local case.  However, when not optimizing
+     CFG, use it for bounds of iteration scheme to avoid code duplication.  */
   use_variable = expr_variable_p
 		 && (expr_global_p
-		     || (!optimize
+		     || (!optimize_cfg
 		         && definition
 			 && Is_Itype (gnat_entity)
 			 && Nkind (Associated_Node_For_Itype (gnat_entity))
