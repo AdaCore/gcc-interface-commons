@@ -610,6 +610,8 @@ install-gnatlib: ../stamp-gnatlib-$(RTSDIR) install-gcc-specs
 
 GCC_FOR_ADA_RTS=$(subst ./xgcc,../../xgcc,$(subst -B./, -B../../,$(GCC_FOR_TARGET)))
 
+NM_FOR_ADA_RTS=$(subst ./nm,../../nm,$(NM_FOR_TARGET))
+
 # The main ada source directory must be on the include path for #include "..."
 # because s-oscons-tmplt.c requires adaint.h, gsocket.h, and any file included
 # by these headers. However note that we must use -iquote, not -I, so that
@@ -642,6 +644,32 @@ $(RTSDIR)/s-oscons.ads: ../stamp-gnatlib1-$(RTSDIR) s-oscons-tmplt.c gsocket.h .
 	    $(OSCONS_CPP) ; \
 	    $(OSCONS_EXTRACT) ; \
 	    ../bldtools/oscons/xoscons s-oscons)
+
+# On glibc+Linux systems, the xoscons approach is not completely sound when
+# building the runtime as a static library. Indeed, if you preprocess code
+# against the headers of glibc version N, you must link against the libc.so file
+# of glibc version N. (When loading glibc as part of running an executable, any
+# glibc version M with N <= M is allowed.)
+#
+# Now, running xoscons entails preprocessing against the glibc headers. We do
+# this on the build machine with glibc version Nb. We then compile files that
+# depend on s-oscons.ads, bundle the object files in libgnat.a and ship that to
+# the host machine. On the host machine, the object files get linked against
+# glibc version Nh. If Nh is not equal to Nb, that can be problematic.
+#
+# This does not often cause problems in practice but one instance came up with
+# glibc commit 5cf101a85aae0d703cdd8ed7b25fe288e41fdacb, first included in
+# glibc 2.42. As a countermeasure, we snapshot the symbol versions of
+# cfsetispeed and cfsetospeed on the build machine and use the snapshotted versions
+# in the runtime source code. This is what the next two rules do.
+
+cfsetxspeed-symbol-probe: cfsetxspeed-symbol-probe.c
+	$(GCC_FOR_ADA_RTS) $< -o $@
+
+cfsetxspeed.c: cfsetxspeed-tmplt.c cfsetxspeed-symbol-probe
+	$(CP) $< cfsetxspeed-working-copy.c
+	$(SHELL) $(srcdir)/ada/cfsetxspeed.sh cfsetxspeed-symbol-probe cfsetxspeed-working-copy.c $(NM_FOR_ADA_RTS)
+	$(MV) cfsetxspeed-working-copy.c $@
 
 $(RTSDIR)/a-intnam.ads: ../stamp-gnatlib1-$(RTSDIR)
 	touch $@
