@@ -6278,6 +6278,16 @@ gnat_to_gnu_subprog_type (Entity_Id gnat_subprog, bool definition,
 	  return_by_invisi_ref_p = true;
 	}
 
+      /* If the size is not self-referential, but the type nevertheless is,
+	 then force the target's by-invisible-reference mechanism; it would
+	 very likely be used in any case because of the internal complexity
+	 of the type, and this ensures that the return slot is accessible
+	 from the front-end through the return stack mechanism.  */
+      else if (type_contains_placeholder_p (gnu_return_type)
+	       && !TYPE_IS_FAT_POINTER_P (gnu_return_type)
+	       && !TYPE_IS_EXTENDED_POINTER_P (gnu_return_type))
+	  return_by_invisi_ref_p = true;
+
       /* If the return type has a size that overflows, we usually cannot have
 	 a function that returns that type.  This usage doesn't really make
 	 sense anyway, so issue an error here.  */
